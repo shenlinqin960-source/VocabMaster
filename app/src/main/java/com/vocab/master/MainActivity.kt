@@ -1,5 +1,3 @@
-@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
-
 package com.vocab.master
 
 import android.content.Context
@@ -12,7 +10,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -86,14 +83,12 @@ fun VocabMasterApp() {
     val prefs = remember { context.getSharedPreferences("vocab_master_prefs", Context.MODE_PRIVATE) }
     val gson = remember { Gson() }
 
-    // 设置状态
     var dailyGoal by remember { mutableIntStateOf(prefs.getInt("daily_goal", 20)) }
     var autoSpeak by remember { mutableStateOf(prefs.getBoolean("auto_speak", true)) }
     var useUkAccent by remember { mutableStateOf(prefs.getBoolean("uk_accent", false)) }
     var speechRate by remember { mutableFloatStateOf(prefs.getFloat("speech_rate", 1.0f)) }
-    var darkThemeMode by remember { mutableIntStateOf(prefs.getInt("dark_theme", 0)) } // 0:浅色 1:深色
+    var darkThemeMode by remember { mutableIntStateOf(prefs.getInt("dark_theme", 0)) }
 
-    // 每日打卡与统计
     val todayKey = remember { SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date()) }
     var todayStudiedCount by remember { mutableIntStateOf(prefs.getInt("studied_$todayKey", 0)) }
     var historyMap by remember {
@@ -107,7 +102,6 @@ fun VocabMasterApp() {
         )
     }
 
-    // 词库数据
     var wordList by remember {
         mutableStateOf(
             try {
@@ -140,7 +134,6 @@ fun VocabMasterApp() {
             .apply()
     }
 
-    // TTS 离线语音引擎
     var ttsReady by remember { mutableStateOf(false) }
     val tts = remember {
         var instance: TextToSpeech? = null
@@ -166,7 +159,6 @@ fun VocabMasterApp() {
         tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, UUID.randomUUID().toString())
     }
 
-    // 导航状态
     var selectedTab by remember { mutableIntStateOf(0) }
     var activeQueueFilter by remember { mutableStateOf(QueueFilter.DAILY) }
 
@@ -313,7 +305,6 @@ fun VocabMasterApp() {
     }
 }
 
-// SM-2 记忆调度核心算法 (quality: 1=重来, 2=困难, 3=良好, 4=简单)
 fun calculateSm2(word: WordItem, quality: Int): WordItem {
     val now = System.currentTimeMillis()
     val dayMillis = 24L * 60 * 60 * 1000
@@ -331,7 +322,7 @@ fun calculateSm2(word: WordItem, quality: Int): WordItem {
             repetitions = reps,
             intervalDays = interval,
             easeFactor = ef,
-            nextReviewTime = now + 60_000L, // 1分钟后重现
+            nextReviewTime = now + 60_000L,
             wrongCount = wrong
         )
     }
@@ -405,7 +396,6 @@ fun StudyScreen(
 
     val currentWord = studyQueue.firstOrNull()
 
-    // 切换新词时重置交互状态并自动发音
     LaunchedEffect(currentWord?.id, studyMode) {
         isCardFlipped = false
         spellingInput = ""
@@ -421,7 +411,6 @@ fun StudyScreen(
             .fillMaxSize()
             .padding(16.dp)
     ) {
-        // 顶部进度与队列筛选
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -450,7 +439,6 @@ fun StudyScreen(
 
         Spacer(modifier = Modifier.height(10.dp))
 
-        // 队列切换与学习模式切换
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -486,7 +474,6 @@ fun StudyScreen(
         Spacer(modifier = Modifier.height(12.dp))
 
         if (currentWord == null) {
-            // 队列完成视图
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -521,7 +508,6 @@ fun StudyScreen(
                 }
             }
         } else {
-            // 主学习卡片区域
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -539,7 +525,6 @@ fun StudyScreen(
                         .verticalScroll(rememberScrollState()),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    // 顶部工具栏：标签 + 发音 + 星标
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -729,7 +714,6 @@ fun StudyScreen(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // 底部 SM-2 四级反馈按钮
             val showRatingButtons = isCardFlipped || studyMode != StudyMode.FLASHCARD
             if (!showRatingButtons) {
                 Button(
@@ -842,10 +826,9 @@ fun DictionaryScreen(
 ) {
     val context = LocalContext.current
     var searchQuery by remember { mutableStateOf("") }
-    var selectedCategory by remember { mutableIntStateOf(0) } // 0:全部 1:生词本 2:错题本 3:已掌握
+    var selectedCategory by remember { mutableIntStateOf(0) }
     var showAddDialog by remember { mutableStateOf(false) }
 
-    // CSV 文件导入
     val importLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri: Uri? ->
@@ -876,7 +859,6 @@ fun DictionaryScreen(
         }
     }
 
-    // CSV 文件导出
     val exportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("text/csv")
     ) { uri: Uri? ->
@@ -917,7 +899,6 @@ fun DictionaryScreen(
             .fillMaxSize()
             .padding(16.dp)
     ) {
-        // 顶部操作栏
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -937,7 +918,6 @@ fun DictionaryScreen(
             }
         }
 
-        // 搜索框
         OutlinedTextField(
             value = searchQuery,
             onValueChange = { searchQuery = it },
@@ -949,7 +929,6 @@ fun DictionaryScreen(
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        // 分类标签
         val tabs = listOf("全部", "生词本", "错题本", "已掌握")
         TabRow(selectedTabIndex = selectedCategory) {
             tabs.forEachIndexed { index, title ->
@@ -961,7 +940,6 @@ fun DictionaryScreen(
             }
         }
 
-        // 快捷专项复习按钮
         if (selectedCategory == 1 || selectedCategory == 2) {
             Spacer(modifier = Modifier.height(8.dp))
             Button(
@@ -1095,7 +1073,6 @@ fun StatsScreen(
     val learningCount = wordList.count { it.repetitions == 1 }
     val newCount = wordList.count { it.repetitions == 0 }
 
-    // 计算连续打卡天数
     val streakDays = remember(historyMap, todayStudiedCount) {
         val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
         val cal = Calendar.getInstance()
@@ -1113,7 +1090,6 @@ fun StatsScreen(
         streak
     }
 
-    // 生成过去 28 天热力图数据
     val last28Days = remember(historyMap) {
         val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
         val labelFmt = SimpleDateFormat("MM/dd", Locale.getDefault())
@@ -1134,7 +1110,6 @@ fun StatsScreen(
     ) {
         Text("学习数据看板", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
 
-        // 核心指标卡片组
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -1159,7 +1134,6 @@ fun StatsScreen(
             )
         }
 
-        // 词汇掌握分布
         Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("词库掌握分布 (总计 $totalCount 词)", fontWeight = FontWeight.Bold)
@@ -1199,7 +1173,6 @@ fun StatsScreen(
             }
         }
 
-        // 28天学习热力图
         Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("近 28 天记忆热力图", fontWeight = FontWeight.Bold)
