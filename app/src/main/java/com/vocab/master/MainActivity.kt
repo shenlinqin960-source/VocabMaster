@@ -33,7 +33,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.google.gson.Gson
-import com.google.gson.reflect.TypeToken
+import org.json.JSONObject
 import java.io.BufferedReader
 import java.io.InputStreamReader
 import java.text.SimpleDateFormat
@@ -77,6 +77,26 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+fun parseHistoryJson(json: String): Map<String, Int> {
+    val result = mutableMapOf<String, Int>()
+    try {
+        val obj = JSONObject(json)
+        val keys = obj.keys()
+        while (keys.hasNext()) {
+            val k = keys.next()
+            result[k] = obj.optInt(k, 0)
+        }
+    } catch (_: Exception) {
+    }
+    return result
+}
+
+fun serializeHistoryJson(map: Map<String, Int>): String {
+    val obj = JSONObject()
+    map.forEach { (k, v) -> obj.put(k, v) }
+    return obj.toString()
+}
+
 @Composable
 fun VocabMasterApp() {
     val context = LocalContext.current
@@ -92,14 +112,7 @@ fun VocabMasterApp() {
     val todayKey = remember { SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date()) }
     var todayStudiedCount by remember { mutableIntStateOf(prefs.getInt("studied_$todayKey", 0)) }
     var historyMap by remember {
-        mutableStateOf(
-            try {
-                val json = prefs.getString("study_history", "{}") ?: "{}"
-                gson.fromJson>(json, object : TypeToken>() {}.type) ?: emptyMap()
-            } catch (e: Exception) {
-                emptyMap()
-            }
-        )
+        mutableStateOf(parseHistoryJson(prefs.getString("study_history", "{}") ?: "{}"))
     }
 
     var wordList by remember {
@@ -107,12 +120,12 @@ fun VocabMasterApp() {
             try {
                 val savedJson = prefs.getString("word_list_v1", null)
                 if (savedJson != null) {
-                    gson.fromJson<List<WordItem>>(savedJson, object : TypeToken<List<WordItem>>() {}.type)
-                        ?: getDefaultWords()
+                    val arr = gson.fromJson(savedJson, Array<WordItem>::class.java)
+                    arr?.toList() ?: getDefaultWords()
                 } else {
                     getDefaultWords()
                 }
-            } catch (e: Exception) {
+            } catch (_: Exception) {
                 getDefaultWords()
             }
         )
@@ -130,7 +143,7 @@ fun VocabMasterApp() {
         historyMap = updatedHistory
         prefs.edit()
             .putInt("studied_$todayKey", todayStudiedCount)
-            .putString("study_history", gson.toJson(updatedHistory))
+            .putString("study_history", serializeHistoryJson(updatedHistory))
             .apply()
     }
 
@@ -853,7 +866,7 @@ fun DictionaryScreen(
                     }
                     onImportWords(parsed)
                 }
-            } catch (e: Exception) {
+            } catch (_: Exception) {
                 Toast.makeText(context, "导入失败：请确认是 UTF-8 编码的 CSV 文件", Toast.LENGTH_LONG).show()
             }
         }
@@ -873,7 +886,7 @@ fun DictionaryScreen(
                     }
                 }
                 Toast.makeText(context, "词库已成功导出为 CSV", Toast.LENGTH_SHORT).show()
-            } catch (e: Exception) {
+            } catch (_: Exception) {
                 Toast.makeText(context, "导出失败", Toast.LENGTH_SHORT).show()
             }
         }
