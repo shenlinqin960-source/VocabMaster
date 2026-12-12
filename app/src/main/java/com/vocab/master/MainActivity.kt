@@ -834,25 +834,25 @@ fun DictionaryScreen(
     ) { uri: Uri? ->
         if (uri != null) {
             try {
-                val inputStream = context.contentResolver.openInputStream(uri)
-                val reader = BufferedReader(InputStreamReader(inputStream))
-                val parsed = mutableListOf<WordItem>()
-                reader.forEachLine { line ->
-                    val parts = line.split(",").map { it.trim() }
-                    if (parts.size >= 2 && parts[0].isNotBlank() && !parts[0].equals("word", ignoreCase = true)) {
-                        parsed.add(
-                            WordItem(
-                                word = parts[0],
-                                phonetic = parts.getOrElse(1) { "" },
-                                meaning = parts.getOrElse(2) { parts[1] },
-                                example = parts.getOrElse(3) { "" },
-                                tip = parts.getOrElse(4) { "" }
+                context.contentResolver.openInputStream(uri)?.use { inputStream ->
+                    val reader = BufferedReader(InputStreamReader(inputStream))
+                    val parsed = mutableListOf<WordItem>()
+                    reader.forEachLine { line ->
+                        val parts = line.split(",").map { it.trim() }
+                        if (parts.size >= 2 && parts[0].isNotBlank() && !parts[0].equals("word", ignoreCase = true)) {
+                            parsed.add(
+                                WordItem(
+                                    word = parts[0],
+                                    phonetic = parts.getOrElse(1) { "" },
+                                    meaning = parts.getOrElse(2) { parts[1] },
+                                    example = parts.getOrElse(3) { "" },
+                                    tip = parts.getOrElse(4) { "" }
+                                )
                             )
-                        )
+                        }
                     }
+                    onImportWords(parsed)
                 }
-                reader.close()
-                onImportWords(parsed)
             } catch (e: Exception) {
                 Toast.makeText(context, "导入失败：请确认是 UTF-8 编码的 CSV 文件", Toast.LENGTH_LONG).show()
             }
